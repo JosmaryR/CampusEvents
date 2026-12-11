@@ -1,0 +1,4 @@
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| SRS §3.1‑3.2 | `Program.cs`, MVC project, `wwwroot/css/site.css`, `tests/CampusEvents.Tests`, Git repository | 2026-12-11: `dotnet build` succeeded; `dotnet test` 1 passed, 0 failed | **PARTIAL** | MVC architecture contributes to the broader design constraints; record remaining SRS work |
+| SRS §9.2 | `GET /Events` → controller → Razor → HTML | 2026-12-11: Network panel `/Events` → 200, document (HTML); `/Events/NoSuchAction` → 404 | **VERIFIED** | Update to `VERIFIED` when the relevant HTML response has been observed |
