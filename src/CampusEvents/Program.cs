@@ -1,8 +1,11 @@
 using CampusEvents.Data;
 using CampusEvents.Models;
 using CampusEvents.Services;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,7 +37,47 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddScoped<RegistrationService>();
 
+builder.Services.AddRateLimiter(options =>
+{
+	options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+	options.AddPolicy("account-post", context =>
+		RateLimitPartition.GetFixedWindowLimiter(
+			partitionKey: $"{context.Request.Path.Value?.ToLowerInvariant()}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
+			factory: _ => new FixedWindowRateLimiterOptions
+			{
+				PermitLimit = 5,
+				Window = TimeSpan.FromMinutes(1),
+				QueueLimit = 0,
+				AutoReplenishment = true
+			}));
+
+	options.OnRejected = async (context, cancellationToken) =>
+	{
+		context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+		if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+		{
+			context.HttpContext.Response.Headers["Retry-After"] =
+				Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+		}
+		await context.HttpContext.Response.WriteAsync(
+			"Too many attempts. Please try again later.", cancellationToken);
+	};
+});
+
+builder.Services.AddHttpLogging(options =>
+{
+	options.LoggingFields =
+		HttpLoggingFields.RequestMethod |
+		HttpLoggingFields.RequestPath |
+		HttpLoggingFields.ResponseStatusCode |
+		HttpLoggingFields.Duration;
+	options.CombineLogs = true;
+});
+
 var app = builder.Build();
+
+app.UseHttpLogging();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -43,8 +86,9 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

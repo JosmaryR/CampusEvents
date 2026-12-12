@@ -1,39 +1,81 @@
 # Campus Events Management System (CEMS)
 
-Course Project #1 — server-rendered ASP.NET Core MVC application.
+CEMS is a server-rendered ASP.NET Core MVC/Razor application with Identity,
+EF Core, SQL Server, project-owned CSS, and an xUnit test project.
 
-## Prerequisites
+## Repository layout
 
-- .NET 10.x SDK
+- `CampusEvents.slnx`: solution file
+- `src/CampusEvents/`: MVC application
+- `tests/CampusEvents.Tests/`: relational and authenticated HTTP tests
+- `RTM.MD`: completed SRS requirement traceability matrix (final record)
+- `docs/Project1-Traceability.md`: requirements and acceptance record
+- `docs/Production-Readiness.md`: operational controls, configuration inventory and decisions
+- `docs/Operations-SOP.md`: deployment standard operating procedure
+- `docs/Recovery-and-Incident-Response.md`: outage runbook, restore sequence and incident playbook
 
-## Run from the solution folder
+## Prerequisites and Development configuration
 
-```cmd
-dotnet build
-dotnet test
-dotnet run --project src/CampusEvents
-```
+Verified environment (2026-12-12):
 
-If you want to use HTTPS run:
+- .NET SDK 10.0.204 (`dotnet --info`); `TargetFramework` `net10.0`
+- SQL Server LocalDB `MSSQLLocalDB` 17.0.1165.4
+- EF Core tools 10.0.13 (local tool manifest `dotnet-tools.json`; run `dotnet tool restore`)
 
-```cmd
-dotnet dev-certs https --trust
-```
-
-once, from then on only this:
-
-```cmd
-dotnet run --project src/CampusEvents --launch-profile https
-```
-
-If dependency restore reports a vulnerability, inspect the package advisory. Update the affected direct dependency to a compatible patched version, then rebuild and retest.
+From the solution root, configure Development user secrets (values are not stored in the repository):
 
 ```cmd
-dotnet package update --vulnerable --project src/CampusEvents
+dotnet tool restore
+dotnet user-secrets init --project src\CampusEvents
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=CampusEventsDb;Trusted_Connection=True;MultipleActiveResultSets=true" --project src\CampusEvents
+dotnet user-secrets set "SeedAccounts:Administrator:Email" "<admin email>" --project src\CampusEvents
+dotnet user-secrets set "SeedAccounts:Administrator:Password" "<admin password>" --project src\CampusEvents
+dotnet user-secrets set "SeedAccounts:Organizer:Email" "<organizer email>" --project src\CampusEvents
+dotnet user-secrets set "SeedAccounts:Organizer:Password" "<organizer password>" --project src\CampusEvents
 ```
 
-Open the URL printed by the application and select Events.
+Development seed data and seed accounts are created only when `ASPNETCORE_ENVIRONMENT=Development`.
 
-## Current scope
+## Database and application
 
-The application serves Home, Privacy, and Events pages through MVC, with shared navigation, project-owned CSS, and a controller-provided event title. It also includes an xUnit test project.
+From the solution root:
+
+```cmd
+dotnet ef migrations list -p src\CampusEvents -s src\CampusEvents
+dotnet ef database update -p src\CampusEvents -s src\CampusEvents -- --environment Development
+dotnet run --project src\CampusEvents --launch-profile https
+```
+
+Open `https://localhost:7289/Events`. If the browser reports an untrusted certificate, run `dotnet dev-certs https --trust` once. Stop the application with Ctrl+C.
+
+Migrations: `InitialCemsCatalog`, `AddIdentityAuthentication`, `AddParticipantRegistrations`, `EnforceCategoryNameUniqueness`. Never use `EnsureCreated` or drop a database with real data.
+
+## Automated tests
+
+From the solution root:
+
+```cmd
+dotnet test .\tests\CampusEvents.Tests\CampusEvents.Tests.csproj
+```
+
+The tests create GUID-named disposable databases on LocalDB (or on an approved `CEMS_TEST_SQLSERVER` connection to `master`) and delete them afterwards. Never point tests at a database with valuable data.
+
+Final-seat verification: (1) automated `CompetingRequests_ForLastSeat_OnlyOnePersists` and Register/Capacity-Edit tests; (2) the manual two-session SQL lock procedure from Lesson 7.
+
+## Roles, error handling, and quality checks
+
+Participant access follows account registration; Organizer and Administrator
+privileges are assigned through protected administrative/development workflows.
+Protected actions enforce server authorization and anti-forgery. The shared Error
+page handles unexpected non-Development failures (HTTP 500, no technical details).
+Account login and registration POSTs are rate limited (HTTP 429).
+Follow the project traceability record for browser, accessibility, security,
+concurrency, and performance checks.
+
+Browser compatibility: record tested browsers and versions in `docs/Project1-Traceability.md`.
+
+## Release and deployment
+
+Publish with Release configuration and record the source commit, artifact checksum,
+test results, and required host settings in `docs/Project1-Traceability.md` and `docs/Operations-SOP.md`.
+Lesson 10 covers the approved host, schema migration, deployment and live verification.
