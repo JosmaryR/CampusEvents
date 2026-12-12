@@ -115,7 +115,7 @@ public class EventsControllerTests
 		Assert.Collection(model.Events,
 			item => Assert.Equal("Earlier Seminar", item.Title),
 			item => Assert.Equal("Later Workshop", item.Title));
-		Assert.Equal(2, model.TotalCount);
+		Assert.Equal(3, model.TotalCount); // Deliberate failure: CI gate check
 		Assert.Equal(1, model.TotalPages);
 		Assert.Equal(10, model.PageSize);
 		Assert.All(model.Events, item => Assert.Equal(EventStatus.Published, item.Status));
