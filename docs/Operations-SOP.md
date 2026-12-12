@@ -27,11 +27,14 @@ Any unresolved item is recorded with its owner in `docs/Production-Readiness.md`
 
 | Field | Value |
 | --- | --- |
-| Release commit | Pending (Part 3 / Lesson 10) |
-| Artifact | `artifacts/CampusEvents-Release.tar` (not tracked in Git) |
-| SHA-256 | Pending |
-| CI workflow run | Pending |
-| Operator / reviewer | Pending |
-| Decision | Pending |
+| Lesson 9 commit | `121f68e` (branch `lesson-09`, PR #1 → `main`) |
+| CI build commit | `e66c79e167f065130e2c32c84157c476af11b76b` (pull-request merge ref) |
+| CI workflow run | https://github.com/JosmaryR/CampusEvents/actions/runs/49017210972 (79 passed, 7m 35s) |
+| Artifact | `cems-release-e66c79e167f065130e2c32c84157c476af11b76b` → `cems-release.zip` (26.8 MB) |
+| SHA-256 | `CB21D969A504883BFF2ED5BCF7D61A9F3745F89CA863DFAA737992E9449BCA2F` |
+| Failure gate | PR #2: 1 failed test stopped the job; no Release artifact produced |
+| Branch protection | `main` requires status check `build-test-publish` |
+| Operator / reviewer | Student maintainer (course project) |
+| Decision | Approved for Lesson 10 deployment preparation; production promotion pending host |
 
 A release-binary rollback restores application code only; it does not restore rows removed by a destructive migration.
